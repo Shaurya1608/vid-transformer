@@ -344,8 +344,8 @@ export default function AgencyDashboard() {
             {/* Commission History */}
             <h2 className="text-lg font-bold text-slate-800 mb-4">Commission History</h2>
             {data.commissions && data.commissions.length > 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                <table className="w-full text-left border-collapse">
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[500px]">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200">
                       <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase">Date</th>
@@ -382,11 +382,11 @@ export default function AgencyDashboard() {
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mb-6">
               <h3 className="text-sm font-bold text-slate-700 mb-2">Permanent Referral Link</h3>
               <p className="text-xs text-slate-500 mb-4">This link never expires. Use it on your website or social media.</p>
-              <div className="flex items-center bg-slate-50 border border-slate-200 w-max px-4 py-2 rounded-lg">
-                <span className="font-mono font-bold tracking-wider text-slate-800 mr-4">{data.referralCode}</span>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 w-full md:w-max px-4 py-3 rounded-lg overflow-hidden">
+                <span className="font-mono font-bold tracking-wider text-slate-800 break-all">{data.referralCode}</span>
                 <button 
                   onClick={() => copyToClipboard(data.referralCode)}
-                  className="bg-blue-600 text-white hover:bg-blue-700 px-3 py-1.5 rounded text-xs font-semibold transition-colors shadow-sm"
+                  className="w-full sm:w-auto shrink-0 bg-blue-600 text-white hover:bg-blue-700 px-3 py-1.5 rounded text-xs font-semibold transition-colors shadow-sm"
                 >
                   Copy Link
                 </button>
@@ -425,14 +425,14 @@ export default function AgencyDashboard() {
                   {data.activeLinks.map(link => {
                     const expiresDate = new Date(link.expiresAt);
                     return (
-                      <div key={link._id} className="flex justify-between items-center p-3 bg-white border border-slate-200 rounded-xl shadow-sm">
-                         <div className="flex items-center gap-3">
-                           <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded text-sm border border-blue-100">{link.code}</span>
-                           <span className="text-xs text-slate-500">Expires: {expiresDate.toLocaleDateString()} {expiresDate.toLocaleTimeString()}</span>
+                      <div key={link._id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl shadow-sm">
+                         <div className="flex flex-wrap items-center gap-3">
+                           <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded text-sm border border-blue-100 break-all">{link.code}</span>
+                           <span className="text-xs text-slate-500 whitespace-nowrap">Expires: {expiresDate.toLocaleDateString()} {expiresDate.toLocaleTimeString()}</span>
                          </div>
                          <button 
                             onClick={() => copyToClipboard(link.code)}
-                            className="text-slate-600 hover:text-slate-900 font-medium text-xs px-3 py-1.5 bg-slate-100 rounded hover:bg-slate-200 transition-colors"
+                            className="w-full sm:w-auto text-slate-600 hover:text-slate-900 font-medium text-xs px-3 py-2 sm:py-1.5 bg-slate-100 rounded hover:bg-slate-200 transition-colors shrink-0"
                           >
                             Copy
                           </button>
@@ -456,8 +456,8 @@ export default function AgencyDashboard() {
              </div>
              
              {data.referredUsers && data.referredUsers.length > 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                <table className="w-full text-left border-collapse">
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[650px]">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200">
                       <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase">Name</th>
