@@ -17,14 +17,46 @@ const getDashboard = async (req, res) => {
     }
 
     // Get all users referred by this agency
-    const users = await User.find({ agencyId: id });
+    const users = await User.find({ agencyId: id }).sort({ createdAt: -1 });
     const totalReferredUsers = users.length;
+    let totalTokensUsed = 0;
+    const referredUsers = users.map(u => {
+      totalTokensUsed += (u.tokensUsed || 0);
+      return {
+        id: u._id,
+        name: u.name,
+        email: u.email,
+        tokenBalance: u.tokenBalance,
+        tokensUsed: u.tokensUsed || 0,
+        createdAt: u.createdAt
+      };
+    });
+
+    // ROI Calculations
+    const hoursSaved = totalTokensUsed * 2;
+    const valueSaved = hoursSaved * 500;
 
     // Get commission history
     const commissions = await Commission.find({ agencyId: id }).sort({ createdAt: -1 });
     
     // Calculate total token purchases made by referred users
     const totalTokenPurchases = commissions.reduce((sum, comm) => sum + comm.purchaseAmount, 0);
+
+    // Determine Tier & Next Tier Math
+    let commissionTier = 'Bronze (10%)';
+    let nextTierThreshold = 10000;
+    let nextTierName = 'Silver (15%)';
+    
+    if (totalTokenPurchases >= 50000) {
+      commissionTier = 'Gold (20%)';
+      nextTierThreshold = null;
+      nextTierName = null;
+    }
+    else if (totalTokenPurchases >= 10000) {
+      commissionTier = 'Silver (15%)';
+      nextTierThreshold = 50000;
+      nextTierName = 'Gold (20%)';
+    }
 
     // Get active temporary links
     const activeLinks = await ReferralLink.find({ 
@@ -36,8 +68,16 @@ const getDashboard = async (req, res) => {
       agencyName: agency.name,
       referralCode: agency.referralCode,
       revenueBalance: agency.revenueBalance,
+      tokenBalance: agency.tokenBalance || 0,
       totalReferredUsers,
+      referredUsers,
       totalTokenPurchases,
+      commissionTier,
+      nextTierThreshold,
+      nextTierName,
+      totalTokensUsed,
+      hoursSaved,
+      valueSaved,
       commissions,
       activeLinks,
     });
@@ -81,4 +121,41 @@ const generateReferralLink = async (req, res) => {
   }
 };
 
-module.exports = { getDashboard, generateReferralLink };
+const distributeTokens = async (req, res) => {
+  try {
+    const { id, role } = req.user;
+    if (role !== 'AGENCY') {
+      return res.status(403).json({ message: 'Only agencies can distribute tokens' });
+    }
+
+    const { userId, amount } = req.body;
+    if (!userId || !amount || amount <= 0) {
+      return res.status(400).json({ message: 'Valid user ID and amount are required' });
+    }
+
+    const agency = await Agency.findById(id);
+    if (!agency) return res.status(404).json({ message: 'Agency not found' });
+
+    if (agency.tokenBalance < amount) {
+      return res.status(400).json({ message: 'Insufficient tokens in Agency Wallet' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user || user.agencyId.toString() !== id) {
+      return res.status(404).json({ message: 'Employee not found in your agency' });
+    }
+
+    // Deduct from agency, add to user
+    agency.tokenBalance -= amount;
+    await agency.save();
+
+    user.tokenBalance += amount;
+    await user.save();
+
+    res.json({ message: 'Tokens distributed successfully', tokenBalance: agency.tokenBalance });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { getDashboard, generateReferralLink, distributeTokens };

@@ -13,7 +13,7 @@ export default function RootLayout({ children }) {
         <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="beforeInteractive" />
       </head>
       <body className="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased selection:bg-blue-100 selection:text-blue-900">
-        <main className="max-w-5xl mx-auto p-6">
+        <main className="w-full min-h-screen">
           {children}
         </main>
       </body>

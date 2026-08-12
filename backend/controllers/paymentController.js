@@ -45,6 +45,41 @@ const createTokenOrder = async (req, res) => {
   }
 };
 
+// AGENCY buys tokens in bulk
+const createAgencyTokenOrder = async (req, res) => {
+  try {
+    const { id, role } = req.user;
+    if (role !== 'AGENCY') {
+      return res.status(403).json({ message: 'Only agencies can buy bulk tokens' });
+    }
+
+    // 100 tokens for 1600 INR (20% discount)
+    const amount = 1600 * 100; // in paise
+
+    const options = {
+      amount,
+      currency: 'INR',
+      receipt: `receipt_agency_token_${Date.now()}`,
+    };
+
+    const order = await razorpay.orders.create(options);
+
+    await Transaction.create({
+      entityId: id,
+      entityModel: 'Agency',
+      type: 'TOKEN_PURCHASE',
+      amount: 1600,
+      razorpayOrderId: order.id,
+      status: 'PENDING',
+      metadata: { tokenAmount: 100 },
+    });
+
+    res.json({ orderId: order.id, amount: order.amount, currency: order.currency });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 const razorpayWebhook = async (req, res) => {
   try {
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET || 'webhook_secret';
@@ -74,7 +109,19 @@ const razorpayWebhook = async (req, res) => {
             const user = await User.findById(transaction.entityId);
 
             if (user && user.agencyId) {
-              const commissionRate = 0.10;
+              
+              // Calculate Tiered Commission
+              const allCommissions = await Commission.find({ agencyId: user.agencyId });
+              const totalPastSales = allCommissions.reduce((sum, c) => sum + c.purchaseAmount, 0);
+              const totalSales = totalPastSales + amountInInr;
+              
+              let commissionRate = 0.10; // Bronze
+              if (totalSales >= 50000) {
+                commissionRate = 0.20; // Gold
+              } else if (totalSales >= 10000) {
+                commissionRate = 0.15; // Silver
+              }
+
               const commissionAmount = amountInInr * commissionRate;
 
               try {
@@ -113,6 +160,11 @@ const razorpayWebhook = async (req, res) => {
                 $inc: { tokenBalance: tokensToAdd }
               });
             }
+          } else if (transaction.type === 'TOKEN_PURCHASE' && transaction.entityModel === 'Agency') {
+            const tokensToAdd = transaction.metadata.tokenAmount || 100;
+            await Agency.findByIdAndUpdate(transaction.entityId, {
+              $inc: { tokenBalance: tokensToAdd }
+            });
           }
         }
       }
@@ -125,4 +177,4 @@ const razorpayWebhook = async (req, res) => {
   }
 };
 
-module.exports = { createTokenOrder, razorpayWebhook };
+module.exports = { createTokenOrder, createAgencyTokenOrder, razorpayWebhook };

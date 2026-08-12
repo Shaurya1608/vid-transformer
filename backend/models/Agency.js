@@ -22,6 +22,10 @@ const agencySchema = new mongoose.Schema({
     type: Number,
     default: 0, // Commission goes here
   },
+  tokenBalance: {
+    type: Number,
+    default: 0, // Bulk tokens purchased by agency
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.model('Agency', agencySchema);

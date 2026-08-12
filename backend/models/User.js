@@ -18,6 +18,10 @@ const userSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  tokensUsed: {
+    type: Number,
+    default: 0,
+  },
   agencyId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Agency',
