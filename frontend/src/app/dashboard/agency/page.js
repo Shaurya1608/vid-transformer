@@ -14,11 +14,6 @@ export default function AgencyDashboard() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [expiresInHours, setExpiresInHours] = useState('24'); // default 24h
 
-  const [bulkTokenAmount, setBulkTokenAmount] = useState(500);
-
-  // Distribute tokens state
-  const [distributeAmounts, setDistributeAmounts] = useState({});
-  const [isDistributing, setIsDistributing] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -71,71 +66,7 @@ export default function AgencyDashboard() {
     }
   };
 
-  const handleBuyBulkTokens = async () => {
-    const amountToBuy = parseInt(bulkTokenAmount) || 0;
-    if (amountToBuy < 500) {
-      alert("Minimum bulk purchase is 500 tokens.");
-      setBulkTokenAmount(500);
-      return;
-    }
 
-    setLoading(true);
-    try {
-      const responseData = await fetchApi('/payments/agency-token-order', { 
-        method: 'POST',
-        body: JSON.stringify({ amount: amountToBuy })
-      });
-      
-      const options = {
-        key: "rzp_test_TLInG4bP0tyHXW", 
-        amount: responseData.amount,
-        currency: responseData.currency,
-        name: "Agency Bulk Tokens",
-        description: `Purchase ${bulkTokenAmount} Tokens at 20% Discount`,
-        order_id: responseData.orderId,
-        handler: async function (response) {
-          alert(`Bulk Token Purchase Successful!`);
-          await fetchData();
-        },
-        prefill: {
-          name: data?.agencyName,
-        },
-        theme: {
-          color: "#2563EB", 
-        },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.open();
-    } catch (err) {
-      alert("Error: " + err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDistribute = async (userId) => {
-    const amount = parseInt(distributeAmounts[userId] || 0);
-    if (!amount || amount <= 0) {
-      alert('Please enter a valid amount to distribute.');
-      return;
-    }
-    
-    setIsDistributing(true);
-    try {
-      await fetchApi('/agency/distribute-tokens', {
-        method: 'POST',
-        body: JSON.stringify({ userId, amount })
-      });
-      alert(`Successfully distributed ${amount} tokens!`);
-      setDistributeAmounts(prev => ({ ...prev, [userId]: '' }));
-      await fetchData();
-    } catch (err) {
-      alert(err.message || 'Failed to distribute tokens');
-    } finally {
-      setIsDistributing(false);
-    }
-  };
 
   if (loading && !data) {
     return (
@@ -289,55 +220,10 @@ export default function AgencyDashboard() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
-               {/* Agency Wallet Bulk Buy Card */}
-               <div className="md:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
-                 
-                 {/* Wallet Balance Card */}
-                 <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-5 shadow-sm flex items-center gap-5 w-full md:w-auto md:min-w-[280px]">
-                   <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
-                     <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                     </svg>
-                   </div>
-                   <div>
-                     <p className="text-blue-600 text-[10px] font-bold tracking-widest uppercase mb-1">Company Wallet</p>
-                     <p className="text-3xl font-black text-slate-800">{data.tokenBalance} <span className="text-sm font-medium text-slate-500">Tokens</span></p>
-                   </div>
-                 </div>
-
-                 {/* Buy Section */}
-                 <div className="flex-1 flex flex-col md:items-end w-full">
-                   <p className="text-slate-500 text-xs max-w-sm md:text-right mb-4">
-                     Buy tokens in bulk at a 20% discount (Minimum 500 tokens). Normal price is ₹20/token, your price is ₹16/token.
-                   </p>
-                   <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto justify-end">
-                    <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
-                      <span className="px-3 text-xs text-slate-500 font-medium">Tokens</span>
-                      <select 
-                        value={bulkTokenAmount}
-                        onChange={(e) => setBulkTokenAmount(Number(e.target.value))}
-                        className="w-24 px-2 py-2.5 text-sm font-bold text-slate-900 focus:outline-none bg-white border-l border-slate-200 cursor-pointer"
-                      >
-                        <option value="500">500</option>
-                        <option value="1000">1,000</option>
-                        <option value="2000">2,000</option>
-                        <option value="5000">5,000</option>
-                        <option value="10000">10,000</option>
-                      </select>
-                    </div>
-                     <button 
-                      onClick={handleBuyBulkTokens}
-                      className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
-                    >
-                      Buy for ₹{(Math.max(500, bulkTokenAmount || 0) * 16).toLocaleString()}
-                    </button>
-                  </div>
-                </div>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
                <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex-1 flex flex-col justify-center">
-                  <h3 className="text-slate-500 text-xs font-medium mb-1 uppercase tracking-wider">Employee Purchases</h3>
-                  <p className="text-2xl font-bold text-slate-800">₹{data.totalTokenPurchases.toLocaleString()}</p>
+                  <h3 className="text-slate-500 text-xs font-medium mb-1 uppercase tracking-wider">Total Team Purchases</h3>
+                  <p className="text-3xl font-black text-slate-800">₹{data.totalTokenPurchases.toLocaleString()}</p>
                 </div>
             </div>
 
@@ -450,9 +336,6 @@ export default function AgencyDashboard() {
           <div className="animate-in fade-in duration-300">
              <div className="flex justify-between items-center mb-6">
                <h2 className="text-xl font-bold text-slate-800">Referred Employees</h2>
-               <div className="text-sm text-slate-500">
-                 Company Wallet: <strong className="text-slate-900">{data.tokenBalance}</strong> Tokens
-               </div>
              </div>
              
              {data.referredUsers && data.referredUsers.length > 0 ? (
@@ -463,7 +346,6 @@ export default function AgencyDashboard() {
                       <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase">Name</th>
                       <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase text-center">Available Tokens</th>
                       <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase text-center">Tokens Used</th>
-                      <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase text-right">Distribute Tokens</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -475,25 +357,6 @@ export default function AgencyDashboard() {
                         </td>
                         <td className="py-3 px-4 text-sm font-bold text-blue-600 text-center">{user.tokenBalance}</td>
                         <td className="py-3 px-4 text-sm font-bold text-slate-700 text-center">{user.tokensUsed}</td>
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <input 
-                              type="number"
-                              min="1"
-                              placeholder="Amt"
-                              value={distributeAmounts[user.id] || ''}
-                              onChange={(e) => setDistributeAmounts(prev => ({...prev, [user.id]: e.target.value}))}
-                              className="w-16 bg-slate-50 border border-slate-300 rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-                            <button 
-                              onClick={() => handleDistribute(user.id)}
-                              disabled={isDistributing}
-                              className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-md text-xs font-semibold transition-colors disabled:opacity-70"
-                            >
-                              Distribute
-                            </button>
-                          </div>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
