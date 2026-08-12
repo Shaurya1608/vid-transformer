@@ -14,6 +14,8 @@ export default function AgencyDashboard() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [expiresInHours, setExpiresInHours] = useState('24'); // default 24h
 
+  const [bulkTokenAmount, setBulkTokenAmount] = useState(500);
+
   // Distribute tokens state
   const [distributeAmounts, setDistributeAmounts] = useState({});
   const [isDistributing, setIsDistributing] = useState(false);
@@ -70,16 +72,26 @@ export default function AgencyDashboard() {
   };
 
   const handleBuyBulkTokens = async () => {
+    const amountToBuy = parseInt(bulkTokenAmount) || 0;
+    if (amountToBuy < 500) {
+      alert("Minimum bulk purchase is 500 tokens.");
+      setBulkTokenAmount(500);
+      return;
+    }
+
     setLoading(true);
     try {
-      const responseData = await fetchApi('/payments/agency-token-order', { method: 'POST' });
+      const responseData = await fetchApi('/payments/agency-token-order', { 
+        method: 'POST',
+        body: JSON.stringify({ amount: amountToBuy })
+      });
       
       const options = {
         key: "rzp_test_TLInG4bP0tyHXW", 
         amount: responseData.amount,
         currency: responseData.currency,
         name: "Agency Bulk Tokens",
-        description: "Purchase 100 Tokens at 20% Discount",
+        description: `Purchase ${bulkTokenAmount} Tokens at 20% Discount`,
         order_id: responseData.orderId,
         handler: async function (response) {
           alert(`Bulk Token Purchase Successful!`);
@@ -233,59 +245,96 @@ export default function AgencyDashboard() {
             </div>
 
             {/* TEAM IMPACT ANALYTICS */}
-            <h2 className="text-xl font-bold text-slate-800 mb-6">Your Team's Impact</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-               <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center text-center relative overflow-hidden group">
-                  <div className="absolute inset-0 bg-gradient-to-br from-slate-50 to-white opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <div className="w-12 h-12 bg-slate-100 text-slate-600 rounded-full flex items-center justify-center mb-4 relative z-10">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <div className="mb-8">
+              <h3 className="text-lg font-bold text-slate-800 mb-3">Your Team's Impact</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {/* Tokens Used */}
+                <div className="bg-white border border-slate-200 rounded-xl p-4 text-center shadow-sm hover:shadow-md transition-shadow group">
+                  <div className="w-8 h-8 mx-auto bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                   </div>
-                  <h3 className="text-slate-500 text-xs font-bold mb-2 uppercase tracking-wider relative z-10">Tokens Used</h3>
-                  <p className="text-4xl font-black text-slate-800 relative z-10">{data.totalTokensUsed}</p>
+                  <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-1">Tokens Used</p>
+                  <p className="text-2xl font-black text-slate-800">{data.totalTokensUsed}</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center text-center relative overflow-hidden group">
-                  <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-white opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-4 relative z-10">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                
+                {/* Videos Generated */}
+                <div className="bg-white border border-slate-200 rounded-xl p-4 text-center shadow-sm hover:shadow-md transition-shadow group">
+                  <div className="w-8 h-8 mx-auto bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                   </div>
-                  <h3 className="text-slate-500 text-xs font-bold mb-2 uppercase tracking-wider relative z-10">Videos Generated</h3>
-                  <p className="text-4xl font-black text-blue-600 relative z-10">{data.totalTokensUsed}</p>
+                  <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-1">Videos Generated</p>
+                  <p className="text-2xl font-black text-blue-600">{data.totalTokensUsed}</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center text-center relative overflow-hidden group">
-                  <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 to-white opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-4 relative z-10">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+
+                {/* Time Saved */}
+                <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4 text-center shadow-sm hover:shadow-md transition-shadow group">
+                  <div className="w-8 h-8 mx-auto bg-indigo-100 text-indigo-500 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                   </div>
-                  <h3 className="text-slate-500 text-xs font-bold mb-2 uppercase tracking-wider relative z-10">Time Saved</h3>
-                  <p className="text-4xl font-black text-indigo-900 relative z-10">{data.hoursSaved} <span className="text-lg text-slate-500 font-medium">hrs</span></p>
+                  <p className="text-[10px] font-bold tracking-wider text-indigo-500 uppercase mb-1">Time Saved</p>
+                  <p className="text-2xl font-black text-indigo-700">
+                    {data.hoursSaved} <span className="text-sm font-medium text-indigo-500">hrs</span>
+                  </p>
                 </div>
-                <div className="bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-400 rounded-2xl p-6 shadow-lg shadow-emerald-500/20 flex flex-col items-center text-center relative overflow-hidden transform hover:-translate-y-1 transition-all duration-300">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
-                  <div className="w-12 h-12 bg-white/20 text-white rounded-full flex items-center justify-center mb-4 relative z-10 backdrop-blur-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+
+                {/* Value Saved */}
+                <div className="bg-emerald-500 text-white rounded-xl p-4 text-center shadow-md relative overflow-hidden group hover:bg-emerald-600 transition-colors">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 pointer-events-none"></div>
+                  <div className="w-8 h-8 mx-auto bg-white/20 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                   </div>
-                  <h3 className="text-emerald-100 text-xs font-bold mb-2 uppercase tracking-wider relative z-10">Total Value Saved</h3>
-                  <p className="text-4xl font-black text-white relative z-10 drop-shadow-md">₹{data.valueSaved.toLocaleString()}</p>
+                  <p className="text-[10px] font-bold tracking-wider text-emerald-100 uppercase mb-1">Total Value Saved</p>
+                  <p className="text-2xl font-black text-white">₹{(data.hoursSaved * 500).toLocaleString()}</p>
                 </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
                {/* Agency Wallet Bulk Buy Card */}
                <div className="md:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
-                 <div>
-                   <h3 className="text-lg font-bold text-slate-900 mb-1">Company Wallet: {data.tokenBalance} Tokens</h3>
-                   <p className="text-slate-500 text-xs max-w-md">
-                     Buy tokens in bulk at a 20% discount (100 tokens for ₹1,600 instead of ₹2,000) and distribute them to your employees.
-                   </p>
+                 
+                 {/* Wallet Balance Card */}
+                 <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-5 shadow-sm flex items-center gap-5 w-full md:w-auto md:min-w-[280px]">
+                   <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
+                     <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                     </svg>
+                   </div>
+                   <div>
+                     <p className="text-blue-600 text-[10px] font-bold tracking-widest uppercase mb-1">Company Wallet</p>
+                     <p className="text-3xl font-black text-slate-800">{data.tokenBalance} <span className="text-sm font-medium text-slate-500">Tokens</span></p>
+                   </div>
                  </div>
-                 <button 
-                    onClick={handleBuyBulkTokens}
-                    className="w-full md:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
-                  >
-                    Buy 100 Tokens (₹1,600)
-                  </button>
-               </div>
-               
+
+                 {/* Buy Section */}
+                 <div className="flex-1 flex flex-col md:items-end w-full">
+                   <p className="text-slate-500 text-xs max-w-sm md:text-right mb-4">
+                     Buy tokens in bulk at a 20% discount (Minimum 500 tokens). Normal price is ₹20/token, your price is ₹16/token.
+                   </p>
+                   <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto justify-end">
+                    <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
+                      <span className="px-3 text-xs text-slate-500 font-medium">Tokens</span>
+                      <select 
+                        value={bulkTokenAmount}
+                        onChange={(e) => setBulkTokenAmount(Number(e.target.value))}
+                        className="w-24 px-2 py-2.5 text-sm font-bold text-slate-900 focus:outline-none bg-white border-l border-slate-200 cursor-pointer"
+                      >
+                        <option value="500">500</option>
+                        <option value="1000">1,000</option>
+                        <option value="2000">2,000</option>
+                        <option value="5000">5,000</option>
+                        <option value="10000">10,000</option>
+                      </select>
+                    </div>
+                     <button 
+                      onClick={handleBuyBulkTokens}
+                      className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
+                    >
+                      Buy for ₹{(Math.max(500, bulkTokenAmount || 0) * 16).toLocaleString()}
+                    </button>
+                  </div>
+                </div>
+              </div>
                <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex-1 flex flex-col justify-center">
                   <h3 className="text-slate-500 text-xs font-medium mb-1 uppercase tracking-wider">Employee Purchases</h3>
                   <p className="text-2xl font-bold text-slate-800">₹{data.totalTokenPurchases.toLocaleString()}</p>

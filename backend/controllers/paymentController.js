@@ -53,8 +53,12 @@ const createAgencyTokenOrder = async (req, res) => {
       return res.status(403).json({ message: 'Only agencies can buy bulk tokens' });
     }
 
-    // 100 tokens for 1600 INR (20% discount)
-    const amount = 1600 * 100; // in paise
+    let tokenAmount = req.body.amount ? parseInt(req.body.amount) : 500;
+    if (tokenAmount < 500) tokenAmount = 500; // Enforce minimum of 500 tokens
+
+    // 1 token = 16 INR (20% discount off 20 INR)
+    const amountInInr = tokenAmount * 16;
+    const amount = amountInInr * 100; // in paise
 
     const options = {
       amount,
@@ -68,10 +72,10 @@ const createAgencyTokenOrder = async (req, res) => {
       entityId: id,
       entityModel: 'Agency',
       type: 'TOKEN_PURCHASE',
-      amount: 1600,
+      amount: amountInInr,
       razorpayOrderId: order.id,
       status: 'PENDING',
-      metadata: { tokenAmount: 100 },
+      metadata: { tokenAmount },
     });
 
     res.json({ orderId: order.id, amount: order.amount, currency: order.currency });
@@ -161,7 +165,7 @@ const razorpayWebhook = async (req, res) => {
               });
             }
           } else if (transaction.type === 'TOKEN_PURCHASE' && transaction.entityModel === 'Agency') {
-            const tokensToAdd = transaction.metadata.tokenAmount || 100;
+            const tokensToAdd = transaction.metadata.tokenAmount || 500;
             await Agency.findByIdAndUpdate(transaction.entityId, {
               $inc: { tokenBalance: tokensToAdd }
             });
