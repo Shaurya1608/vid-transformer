@@ -125,23 +125,33 @@ export default function AgencyDashboard() {
   if (!data) return null;
 
   return (
-    <div className="h-screen w-full bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 p-2 md:p-4 lg:p-5 overflow-hidden flex items-center justify-center font-sans selection:bg-blue-200 selection:text-blue-900">
+    <div className="h-[100dvh] w-full bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 p-2 md:p-4 lg:p-5 overflow-hidden flex items-center justify-center font-sans selection:bg-blue-200 selection:text-blue-900">
       <div className="flex flex-col md:flex-row w-full h-full max-w-[1920px] bg-[#f8fafc] rounded-[2rem] shadow-2xl shadow-blue-900/10 border border-white/60 overflow-hidden relative transform-gpu">
         
-        {/* Sidebar */}
-        <aside className="w-full md:w-64 bg-white border-r border-slate-200/60 flex flex-col justify-between flex-shrink-0 relative z-20 h-full">
-        <div className="p-5">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md shadow-blue-500/20">
-              <Sparkles className="w-4 h-4 text-white" />
+        {/* Sidebar / Top Nav on Mobile */}
+        <aside className="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200/60 flex flex-col justify-between flex-shrink-0 relative z-20 h-auto md:h-full">
+        <div className="p-4 md:p-5">
+          <div className="flex items-center justify-between mb-4 md:mb-8">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+                <Sparkles className="w-4 h-4 text-white" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-lg font-extrabold text-slate-900 tracking-tight leading-none truncate">{data.agencyName}</h1>
+                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Agency Portal</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-lg font-extrabold text-slate-900 tracking-tight leading-none">{data.agencyName}</h1>
-              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Agency Portal</p>
-            </div>
+            
+            {/* Mobile Logout Icon */}
+            <button 
+              onClick={handleLogout} 
+              className="md:hidden p-2 bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0 border border-slate-200/50"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
           
-          <nav className="space-y-1">
+          <nav className="flex flex-row md:flex-col gap-2 overflow-x-auto pb-1 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {[
               { id: 'overview', label: 'Overview', icon: LayoutDashboard },
               { id: 'links', label: 'Invite Links', icon: LinkIcon },
@@ -150,7 +160,7 @@ export default function AgencyDashboard() {
               <button 
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 group ${
+                className={`w-auto md:w-full shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 group ${
                   activeTab === tab.id 
                     ? 'bg-blue-50 text-blue-700 shadow-sm shadow-blue-100/50' 
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -159,14 +169,14 @@ export default function AgencyDashboard() {
                 <tab.icon className={`w-4 h-4 transition-colors ${activeTab === tab.id ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`} />
                 {tab.label}
                 {activeTab === tab.id && (
-                  <ChevronRight className="w-3 h-3 ml-auto text-blue-400" />
+                  <ChevronRight className="w-3 h-3 ml-auto text-blue-400 hidden md:block" />
                 )}
               </button>
             ))}
           </nav>
         </div>
         
-        <div className="p-5">
+        <div className="p-5 hidden md:block">
           <button 
             onClick={handleLogout} 
             className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 transition-all duration-200 group"
@@ -287,20 +297,26 @@ export default function AgencyDashboard() {
                       <div className="w-8 h-8 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-indigo-100 transition-all relative z-10">
                         <Clock className="w-4 h-4" />
                       </div>
-                      <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-0.5 relative z-10">Time Saved</p>
+                      <div className="flex items-center gap-1.5 mb-0.5 relative z-10">
+                        <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Time Saved</p>
+                      </div>
                       <p className="text-xl font-black text-slate-900 tracking-tight relative z-10">
                         {data.hoursSaved} <span className="text-sm font-bold text-slate-400">hrs</span>
                       </p>
+                      <p className="text-[9px] text-slate-400 font-medium mt-1 relative z-10">*Avg 2 hrs per video</p>
                     </div>
 
                     {/* Value Saved */}
                     <div className="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group relative overflow-hidden">
                       <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-xl group-hover:bg-white/20 transition-colors"></div>
-                      <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 transition-all backdrop-blur-sm border border-white/10">
+                      <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 transition-all backdrop-blur-sm border border-white/10 relative z-10">
                         <Wallet className="w-4 h-4 text-white" />
                       </div>
-                      <p className="text-[10px] font-bold tracking-wider text-emerald-100 uppercase mb-0.5">Total Value Saved</p>
-                      <p className="text-xl font-black text-white tracking-tight">₹{(data.hoursSaved * 500).toLocaleString()}</p>
+                      <div className="flex items-center gap-1.5 mb-0.5 relative z-10">
+                        <p className="text-[10px] font-bold tracking-wider text-emerald-100 uppercase">Total Value Saved</p>
+                      </div>
+                      <p className="text-xl font-black text-white tracking-tight relative z-10">₹{(data.hoursSaved * 500).toLocaleString()}</p>
+                      <p className="text-[9px] text-emerald-200 font-medium mt-1 relative z-10">*Calculated at ₹500/hr</p>
                     </div>
 
                   </div>

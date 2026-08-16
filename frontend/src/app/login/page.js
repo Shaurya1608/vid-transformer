@@ -38,7 +38,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-sky-50 via-slate-50 to-indigo-50 font-sans selection:bg-blue-100 selection:text-blue-900 relative overflow-hidden">
+    <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-gradient-to-br from-sky-50 via-slate-50 to-indigo-50 font-sans selection:bg-blue-100 selection:text-blue-900 relative overflow-hidden">
       
       {/* Decorative background blobs */}
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
