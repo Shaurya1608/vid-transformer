@@ -2,6 +2,23 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { fetchApi } from '@/lib/api';
+import { 
+  LayoutDashboard, 
+  Link as LinkIcon, 
+  Users, 
+  LogOut, 
+  Copy, 
+  Award, 
+  TrendingUp, 
+  Clock, 
+  CreditCard,
+  Zap,
+  CheckCircle2,
+  ChevronRight,
+  Sparkles,
+  RefreshCw,
+  Wallet
+} from 'lucide-react';
 
 export default function AgencyDashboard() {
   const router = useRouter();
@@ -13,7 +30,7 @@ export default function AgencyDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
   const [isGenerating, setIsGenerating] = useState(false);
   const [expiresInHours, setExpiresInHours] = useState('24'); // default 24h
-
+  const [copiedLink, setCopiedLink] = useState(null);
 
   const fetchData = async () => {
     try {
@@ -45,10 +62,11 @@ export default function AgencyDashboard() {
     router.push('/login');
   };
 
-  const copyToClipboard = (text) => {
+  const copyToClipboard = (text, id) => {
     const link = `${window.location.origin}/register?ref=${text}`;
     navigator.clipboard.writeText(link);
-    alert('Referral link copied to clipboard!');
+    setCopiedLink(id || text);
+    setTimeout(() => setCopiedLink(null), 2000);
   };
 
   const handleGenerateLink = async () => {
@@ -66,262 +84,413 @@ export default function AgencyDashboard() {
     }
   };
 
-
-
   if (loading && !data) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
+        <div className="flex flex-col items-center gap-4">
+          <RefreshCw className="w-8 h-8 text-blue-600 animate-spin" />
+          <p className="text-sm text-slate-500 font-medium">Loading your dashboard...</p>
+        </div>
       </div>
     );
   }
 
   if (error) {
-    return <div className="text-red-500 text-center mt-10">Error: {error}</div>;
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-slate-50">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-red-100 text-center max-w-sm">
+          <div className="w-12 h-12 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-3">
+            <Zap className="w-6 h-6" />
+          </div>
+          <h2 className="text-lg font-bold text-slate-900 mb-2">Something went wrong</h2>
+          <p className="text-sm text-slate-500 mb-5">{error}</p>
+          <button onClick={fetchData} className="bg-slate-900 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-colors">
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (!data) return null;
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-slate-50">
-      
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-white border-r border-slate-200 flex flex-col justify-between shadow-sm flex-shrink-0">
-        <div className="p-6">
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mb-1">Agency</h1>
-          <p className="text-xs text-slate-500 truncate mb-8">{data.agencyName}</p>
+    <div className="h-screen w-full bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 p-2 md:p-4 lg:p-5 overflow-hidden flex items-center justify-center font-sans selection:bg-blue-200 selection:text-blue-900">
+      <div className="flex flex-col md:flex-row w-full h-full max-w-[1920px] bg-[#f8fafc] rounded-[2rem] shadow-2xl shadow-blue-900/10 border border-white/60 overflow-hidden relative transform-gpu">
+        
+        {/* Sidebar */}
+        <aside className="w-full md:w-64 bg-white border-r border-slate-200/60 flex flex-col justify-between flex-shrink-0 relative z-20 h-full">
+        <div className="p-5">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md shadow-blue-500/20">
+              <Sparkles className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-extrabold text-slate-900 tracking-tight leading-none">{data.agencyName}</h1>
+              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Agency Portal</p>
+            </div>
+          </div>
           
-          <nav className="space-y-2">
-            <button 
-              onClick={() => setActiveTab('overview')}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'overview' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-            >
-              Dashboard (Analytics)
-            </button>
-            <button 
-              onClick={() => setActiveTab('links')}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'links' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-            >
-              Invite Links
-            </button>
-            <button 
-              onClick={() => setActiveTab('employees')}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'employees' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-            >
-              Employees
-            </button>
+          <nav className="space-y-1">
+            {[
+              { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+              { id: 'links', label: 'Invite Links', icon: LinkIcon },
+              { id: 'employees', label: 'Team Members', icon: Users },
+            ].map((tab) => (
+              <button 
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 group ${
+                  activeTab === tab.id 
+                    ? 'bg-blue-50 text-blue-700 shadow-sm shadow-blue-100/50' 
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <tab.icon className={`w-4 h-4 transition-colors ${activeTab === tab.id ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`} />
+                {tab.label}
+                {activeTab === tab.id && (
+                  <ChevronRight className="w-3 h-3 ml-auto text-blue-400" />
+                )}
+              </button>
+            ))}
           </nav>
         </div>
         
-        <div className="p-6 border-t border-slate-100">
+        <div className="p-5">
           <button 
             onClick={handleLogout} 
-            className="w-full text-left px-4 py-2 text-sm text-slate-500 hover:text-slate-900 font-medium transition-colors"
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 transition-all duration-200 group"
           >
+            <LogOut className="w-4 h-4 text-slate-400 group-hover:text-red-500" />
             Sign Out
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-8 overflow-y-auto">
+      <main className="flex-1 p-5 md:p-6 lg:p-8 overflow-y-auto relative h-full [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] transform-gpu [contain:content] will-change-scroll scroll-smooth">
+        {/* Subtle background decoration */}
+        <div className="absolute top-0 left-0 w-full h-72 bg-gradient-to-b from-blue-50/50 to-transparent pointer-events-none -z-10"></div>
         
         {/* TAB 1: OVERVIEW & ANALYTICS */}
         {activeTab === 'overview' && (
-          <div className="animate-in fade-in duration-300">
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 w-full max-w-[1400px] mx-auto">
             
-            {/* GAMIFICATION & TIER PROGRESS */}
-            <div className="bg-white rounded-2xl p-6 mb-8 text-slate-900 shadow-sm border border-slate-200 relative overflow-hidden">
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-6 relative z-10 gap-4">
-                <div>
-                  <h2 className="text-slate-500 font-bold tracking-widest text-xs uppercase mb-1">Current Commission Tier</h2>
-                  <div className="text-3xl font-extrabold text-blue-700">
-                    {data.commissionTier}
-                  </div>
-                </div>
-                <div className="md:text-right">
-                  <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Total Commission Earned</p>
-                  <p className="text-2xl font-extrabold text-emerald-600">₹{data.revenueBalance.toLocaleString()}</p>
-                </div>
-              </div>
+            <header className="mb-6">
+              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Dashboard Overview</h2>
+              <p className="text-sm text-slate-500 mt-0.5">Track your team's usage and your commission earnings.</p>
+            </header>
 
-              {data.nextTierThreshold && (
-                <div className="bg-slate-50 border border-slate-100 rounded-xl p-5 relative z-10">
-                  <div className="flex justify-between items-end mb-3">
-                    <div>
-                      <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Current Sales Progress</p>
-                      <p className="text-lg font-bold text-slate-900">₹{data.totalTokenPurchases.toLocaleString()}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-blue-600 font-bold text-sm">₹{(data.nextTierThreshold - data.totalTokenPurchases).toLocaleString()} more</p>
-                      <p className="text-slate-500 text-xs">to unlock {data.nextTierName}</p>
-                    </div>
-                  </div>
-                  <div className="w-full bg-slate-200 rounded-full h-2.5 mb-2 overflow-hidden relative">
-                    <div 
-                      className="bg-blue-600 h-full rounded-full transition-all duration-1000 ease-out" 
-                      style={{ width: `${Math.max(2, Math.min(100, (data.totalTokenPurchases / data.nextTierThreshold) * 100))}%` }}
-                    ></div>
-                  </div>
-                  <p className="text-xs text-slate-500 text-center font-medium">Unlock higher commissions and earn more automatically from your team's purchases.</p>
-                </div>
-              )}
-              {!data.nextTierThreshold && (
-                <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-5 text-center relative z-10">
-                  <span className="text-2xl mb-2 block">🎉</span>
-                  <p className="text-emerald-700 text-sm font-bold">You have reached the maximum Gold Tier!</p>
-                  <p className="text-emerald-600 text-xs mt-1">You are earning the highest possible commission on all team purchases.</p>
-                </div>
-              )}
-            </div>
-
-            {/* TEAM IMPACT ANALYTICS */}
-            <div className="mb-8">
-              <h3 className="text-lg font-bold text-slate-800 mb-3">Your Team's Impact</h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {/* Tokens Used */}
-                <div className="bg-white border border-slate-200 rounded-xl p-4 text-center shadow-sm hover:shadow-md transition-shadow group">
-                  <div className="w-8 h-8 mx-auto bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                  </div>
-                  <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-1">Tokens Used</p>
-                  <p className="text-2xl font-black text-slate-800">{data.totalTokensUsed}</p>
-                </div>
+            <div className="flex flex-col xl:flex-row gap-6 items-start">
+              
+              {/* Main Content Column */}
+              <div className="flex-1 w-full min-w-0 space-y-6">
                 
-                {/* Videos Generated */}
-                <div className="bg-white border border-slate-200 rounded-xl p-4 text-center shadow-sm hover:shadow-md transition-shadow group">
-                  <div className="w-8 h-8 mx-auto bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                {/* GAMIFICATION & TIER PROGRESS */}
+                <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/60 relative overflow-hidden group hover:shadow-md transition-shadow duration-300">
+                  <div className="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-full blur-2xl opacity-50 group-hover:opacity-70 transition-opacity"></div>
+                  
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 relative z-10 gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-orange-500 rounded-xl flex items-center justify-center shadow-md shadow-orange-500/20 text-white">
+                        <Award className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-slate-500 font-bold tracking-wider text-[10px] uppercase mb-0.5">Current Tier</h3>
+                        <div className="text-xl font-black text-slate-900 tracking-tight">
+                          {data.commissionTier}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="md:text-right bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100/50">
+                      <p className="text-emerald-700 text-[10px] font-bold uppercase tracking-wider mb-0.5">Total Commission</p>
+                      <p className="text-lg font-black text-emerald-600">₹{data.revenueBalance.toLocaleString()}</p>
+                    </div>
                   </div>
-                  <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-1">Videos Generated</p>
-                  <p className="text-2xl font-black text-blue-600">{data.totalTokensUsed}</p>
+
+                  {data.nextTierThreshold ? (
+                    <div className="bg-slate-50/50 border border-slate-100 rounded-xl p-4 relative z-10">
+                      <div className="flex justify-between items-end mb-2">
+                        <div>
+                          <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Team Sales Progress</p>
+                          <div className="flex items-baseline gap-1.5">
+                            <p className="text-base font-bold text-slate-900">₹{data.totalTokenPurchases.toLocaleString()}</p>
+                            <span className="text-xs font-medium text-slate-400">/ ₹{data.nextTierThreshold.toLocaleString()}</span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-blue-600 font-bold text-xs bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100/50">
+                            ₹{(data.nextTierThreshold - data.totalTokenPurchases).toLocaleString()} to {data.nextTierName}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="w-full bg-slate-200/70 rounded-full h-2 mb-2.5 overflow-hidden shadow-inner">
+                        <div 
+                          className="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full transition-all duration-1000 ease-out relative" 
+                          style={{ width: `${Math.max(2, Math.min(100, (data.totalTokenPurchases / data.nextTierThreshold) * 100))}%` }}
+                        >
+                          <div className="absolute top-0 right-0 bottom-0 left-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.2)_50%,transparent_75%,transparent_100%)] bg-[length:15px_15px] animate-[shimmer_2s_linear_infinite]"></div>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-500 font-medium">Unlock higher commissions automatically from team purchases.</p>
+                    </div>
+                  ) : (
+                    <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100/50 rounded-xl p-5 text-center relative z-10 flex flex-col items-center">
+                      <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm mb-2">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                      </div>
+                      <p className="text-emerald-800 text-sm font-bold">You have reached the maximum Gold Tier!</p>
+                      <p className="text-emerald-600 text-xs mt-0.5 font-medium">You are earning the highest possible commission.</p>
+                    </div>
+                  )}
                 </div>
 
-                {/* Time Saved */}
-                <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4 text-center shadow-sm hover:shadow-md transition-shadow group">
-                  <div className="w-8 h-8 mx-auto bg-indigo-100 text-indigo-500 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                {/* TEAM IMPACT ANALYTICS */}
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-slate-400" />
+                    Your Team's Impact
+                  </h3>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                    
+                    {/* Tokens Used */}
+                    <div className="bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group">
+                      <div className="w-8 h-8 bg-slate-50 text-slate-600 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-slate-100 transition-all">
+                        <Zap className="w-4 h-4" />
+                      </div>
+                      <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-0.5">Tokens Used</p>
+                      <p className="text-xl font-black text-slate-900 tracking-tight">{data.totalTokensUsed}</p>
+                    </div>
+                    
+                    {/* Videos Generated */}
+                    <div className="bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group">
+                      <div className="w-8 h-8 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-blue-100 transition-all">
+                        <LayoutDashboard className="w-4 h-4" />
+                      </div>
+                      <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-0.5">Videos Generated</p>
+                      <p className="text-xl font-black text-slate-900 tracking-tight">{data.totalTokensUsed}</p>
+                    </div>
+
+                    {/* Time Saved */}
+                    <div className="bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group relative overflow-hidden">
+                      <div className="absolute top-0 right-0 w-16 h-16 bg-indigo-50 rounded-bl-full -mr-2 -mt-2 transition-transform group-hover:scale-110"></div>
+                      <div className="w-8 h-8 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-indigo-100 transition-all relative z-10">
+                        <Clock className="w-4 h-4" />
+                      </div>
+                      <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-0.5 relative z-10">Time Saved</p>
+                      <p className="text-xl font-black text-slate-900 tracking-tight relative z-10">
+                        {data.hoursSaved} <span className="text-sm font-bold text-slate-400">hrs</span>
+                      </p>
+                    </div>
+
+                    {/* Value Saved */}
+                    <div className="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group relative overflow-hidden">
+                      <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-xl group-hover:bg-white/20 transition-colors"></div>
+                      <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 transition-all backdrop-blur-sm border border-white/10">
+                        <Wallet className="w-4 h-4 text-white" />
+                      </div>
+                      <p className="text-[10px] font-bold tracking-wider text-emerald-100 uppercase mb-0.5">Total Value Saved</p>
+                      <p className="text-xl font-black text-white tracking-tight">₹{(data.hoursSaved * 500).toLocaleString()}</p>
+                    </div>
+
                   </div>
-                  <p className="text-[10px] font-bold tracking-wider text-indigo-500 uppercase mb-1">Time Saved</p>
-                  <p className="text-2xl font-black text-indigo-700">
-                    {data.hoursSaved} <span className="text-sm font-medium text-indigo-500">hrs</span>
-                  </p>
                 </div>
 
-                {/* Value Saved */}
-                <div className="bg-emerald-500 text-white rounded-xl p-4 text-center shadow-md relative overflow-hidden group hover:bg-emerald-600 transition-colors">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 pointer-events-none"></div>
-                  <div className="w-8 h-8 mx-auto bg-white/20 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                {/* Commission History */}
+                <div className="bg-white border border-slate-200/60 rounded-2xl shadow-sm overflow-hidden">
+                  <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-slate-400" />
+                      Commission History
+                    </h2>
                   </div>
-                  <p className="text-[10px] font-bold tracking-wider text-emerald-100 uppercase mb-1">Total Value Saved</p>
-                  <p className="text-2xl font-black text-white">₹{(data.hoursSaved * 500).toLocaleString()}</p>
+                  
+                  {data.commissions && data.commissions.length > 0 ? (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse min-w-[500px]">
+                        <thead>
+                          <tr className="bg-white border-b border-slate-100">
+                            <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Date</th>
+                            <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tokens</th>
+                            <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Purchase Amount</th>
+                            <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Commission Earned</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-50 bg-white">
+                          {data.commissions.map((comm) => (
+                            <tr key={comm._id} className="hover:bg-slate-50/80 transition-colors group">
+                              <td className="py-3 px-5 text-xs text-slate-500 font-medium">{new Date(comm.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</td>
+                              <td className="py-3 px-5 text-xs font-semibold text-slate-900">
+                                <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] border border-slate-200/60">{comm.tokenAmount}</span>
+                              </td>
+                              <td className="py-3 px-5 text-xs text-slate-600 font-medium">₹{comm.purchaseAmount.toLocaleString()}</td>
+                              <td className="py-3 px-5 text-xs font-bold text-emerald-600 text-right">
+                                <span className="bg-emerald-50 text-emerald-700 px-2 py-1 rounded-md border border-emerald-100/50">+₹{comm.commissionAmount.toLocaleString()}</span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="p-8 text-center flex flex-col items-center justify-center">
+                      <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mb-3 border border-slate-100">
+                        <CreditCard className="w-6 h-6 text-slate-300" />
+                      </div>
+                      <h3 className="text-sm text-slate-900 font-bold mb-1">No commissions yet</h3>
+                      <p className="text-xs text-slate-500 max-w-xs mx-auto">When your team members purchase tokens, your commissions will appear here.</p>
+                    </div>
+                  )}
                 </div>
+
+              </div>
+
+              {/* Sidebar Column */}
+              <div className="w-full xl:w-80 2xl:w-[22rem] shrink-0 space-y-6">
+                
+                {/* Team Member Usage Summary */}
+                <div className="bg-white border border-slate-200/60 rounded-2xl shadow-sm overflow-hidden">
+                  <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <Users className="w-4 h-4 text-slate-400" />
+                      Team Member Usage
+                    </h2>
+                    <button onClick={() => setActiveTab('employees')} className="text-[11px] font-bold text-blue-600 hover:text-blue-700 flex items-center gap-0.5 transition-colors uppercase tracking-wider">
+                      View All <ChevronRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                  
+                  {data.referredUsers && data.referredUsers.length > 0 ? (
+                    <div className="divide-y divide-slate-50">
+                      {data.referredUsers.slice(0, 7).map((user) => (
+                        <div key={user.id} className="p-4 hover:bg-slate-50/80 transition-colors flex items-center justify-between group">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center border border-slate-300/50 uppercase shrink-0">
+                              {user.name.charAt(0)}
+                            </div>
+                            <div className="min-w-0 pr-2">
+                              <div className="text-xs font-bold text-slate-900 truncate">{user.name}</div>
+                              <div className="text-[10px] font-medium text-slate-500 mt-0.5 truncate">{user.email}</div>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end gap-1.5 shrink-0">
+                             <span className="bg-slate-50 text-slate-700 px-2 py-0.5 rounded text-[9px] font-bold border border-slate-200/60 uppercase tracking-wider flex justify-between w-20">
+                               <span>Used:</span> <span>{user.tokensUsed}</span>
+                             </span>
+                             <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-[9px] font-bold border border-blue-100/50 uppercase tracking-wider flex justify-between w-20">
+                               <span>Left:</span> <span>{user.tokenBalance}</span>
+                             </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-6 text-center flex flex-col items-center justify-center">
+                      <p className="text-xs text-slate-500">No team members yet.</p>
+                    </div>
+                  )}
+                </div>
+
               </div>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-               <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex-1 flex flex-col justify-center">
-                  <h3 className="text-slate-500 text-xs font-medium mb-1 uppercase tracking-wider">Total Team Purchases</h3>
-                  <p className="text-3xl font-black text-slate-800">₹{data.totalTokenPurchases.toLocaleString()}</p>
-                </div>
-            </div>
-
-            {/* Commission History */}
-            <h2 className="text-lg font-bold text-slate-800 mb-4">Commission History</h2>
-            {data.commissions && data.commissions.length > 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[500px]">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase">Date</th>
-                      <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase">Tokens</th>
-                      <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase">Amount</th>
-                      <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase text-right">Commission</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.commissions.map((comm) => (
-                      <tr key={comm._id} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-3 px-4 text-sm text-slate-600">{new Date(comm.createdAt).toLocaleDateString()}</td>
-                        <td className="py-3 px-4 text-sm font-medium text-slate-900">{comm.tokenAmount}</td>
-                        <td className="py-3 px-4 text-sm text-slate-600">₹{comm.purchaseAmount.toLocaleString()}</td>
-                        <td className="py-3 px-4 text-sm font-bold text-emerald-600 text-right">+₹{comm.commissionAmount.toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center">
-                <p className="text-sm text-slate-500">No commissions earned yet.</p>
-              </div>
-            )}
           </div>
         )}
 
         {/* TAB 2: INVITE LINKS */}
         {activeTab === 'links' && (
-          <div className="animate-in fade-in duration-300">
-            <h2 className="text-xl font-bold text-slate-800 mb-6">Invite Links</h2>
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-3xl mx-auto">
+            <header className="mb-6">
+              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Invite Links</h2>
+              <p className="text-sm text-slate-500 mt-0.5">Manage your referral links to invite team members.</p>
+            </header>
             
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mb-6">
-              <h3 className="text-sm font-bold text-slate-700 mb-2">Permanent Referral Link</h3>
-              <p className="text-xs text-slate-500 mb-4">This link never expires. Use it on your website or social media.</p>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 w-full md:w-max px-4 py-3 rounded-lg overflow-hidden">
-                <span className="font-mono font-bold tracking-wider text-slate-800 break-all">{data.referralCode}</span>
-                <button 
-                  onClick={() => copyToClipboard(data.referralCode)}
-                  className="w-full sm:w-auto shrink-0 bg-blue-600 text-white hover:bg-blue-700 px-3 py-1.5 rounded text-xs font-semibold transition-colors shadow-sm"
-                >
-                  Copy Link
-                </button>
+            <div className="bg-white border border-slate-200/60 rounded-2xl p-6 shadow-sm mb-6 relative overflow-hidden group hover:shadow-md transition-shadow">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-blue-50 rounded-bl-full -mr-6 -mt-6 opacity-50"></div>
+              
+              <div className="relative z-10">
+                <div className="flex items-center gap-2.5 mb-1.5">
+                  <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+                    <LinkIcon className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900">Permanent Referral Link</h3>
+                </div>
+                <p className="text-xs text-slate-500 mb-5 pl-10">This link never expires. Use it on your website or social media.</p>
+                
+                <div className="flex flex-col sm:flex-row items-center gap-3 bg-slate-50 border border-slate-200/80 w-full p-1.5 pl-3 rounded-xl shadow-inner">
+                  <span className="font-mono text-sm font-medium text-slate-700 truncate w-full">{data.referralCode}</span>
+                  <button 
+                    onClick={() => copyToClipboard(data.referralCode, 'perm')}
+                    className="w-full sm:w-auto shrink-0 bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 rounded-lg text-xs font-semibold transition-all shadow-sm flex items-center justify-center gap-1.5 group"
+                  >
+                    {copiedLink === 'perm' ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-300 group-hover:scale-110 transition-transform" />}
+                    {copiedLink === 'perm' ? 'Copied!' : 'Copy Link'}
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mb-6">
-              <h3 className="text-sm font-bold text-slate-700 mb-2">Generate Temporary Invite Link</h3>
-              <p className="text-xs text-slate-500 mb-4">Create a time-limited link for temporary campaigns.</p>
-              <div className="flex flex-col sm:flex-row gap-3 items-end">
-                <div className="w-full sm:w-48">
-                   <select
-                     value={expiresInHours}
-                     onChange={(e) => setExpiresInHours(e.target.value)}
-                     className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                   >
-                     <option value="1">1 Hour</option>
-                     <option value="24">24 Hours</option>
-                     <option value="168">7 Days</option>
-                   </select>
+            <div className="bg-white border border-slate-200/60 rounded-2xl p-6 shadow-sm mb-6">
+              <div className="flex items-center gap-2.5 mb-1.5">
+                <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">Temporary Invite Link</h3>
+              </div>
+              <p className="text-xs text-slate-500 mb-5 pl-10">Create a time-limited link for specific campaigns or temporary access.</p>
+              
+              <div className="flex flex-col sm:flex-row gap-3 pl-10">
+                <div className="w-full sm:w-56 relative">
+                  <select
+                    value={expiresInHours}
+                    onChange={(e) => setExpiresInHours(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer shadow-sm"
+                  >
+                    <option value="1">Expires in 1 Hour</option>
+                    <option value="24">Expires in 24 Hours</option>
+                    <option value="168">Expires in 7 Days</option>
+                  </select>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 rotate-90 pointer-events-none" />
                 </div>
                 <button 
                   onClick={handleGenerateLink}
                   disabled={isGenerating}
-                  className="w-full sm:w-auto px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-all shadow-sm disabled:opacity-70"
+                  className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-all shadow-sm shadow-blue-600/20 disabled:opacity-70 flex items-center justify-center gap-1.5"
                 >
+                  {isGenerating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
                   {isGenerating ? 'Generating...' : 'Generate Link'}
                 </button>
               </div>
             </div>
 
             {data.activeLinks && data.activeLinks.length > 0 && (
-              <div>
-                <h3 className="text-sm font-bold text-slate-700 mb-3">Active Temporary Links</h3>
-                <div className="flex flex-col gap-2">
+              <div className="mt-8">
+                <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-1.5">
+                  <Zap className="w-4 h-4 text-amber-500" />
+                  Active Temporary Links
+                </h3>
+                <div className="grid gap-3">
                   {data.activeLinks.map(link => {
                     const expiresDate = new Date(link.expiresAt);
+                    const isExpired = expiresDate < new Date();
+                    
                     return (
-                      <div key={link._id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl shadow-sm">
-                         <div className="flex flex-wrap items-center gap-3">
-                           <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded text-sm border border-blue-100 break-all">{link.code}</span>
-                           <span className="text-xs text-slate-500 whitespace-nowrap">Expires: {expiresDate.toLocaleDateString()} {expiresDate.toLocaleTimeString()}</span>
+                      <div key={link._id} className={`flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-4 bg-white border ${isExpired ? 'border-red-100 bg-red-50/30' : 'border-slate-200/60 hover:shadow-md'} rounded-xl transition-all`}>
+                         <div className="flex flex-col gap-1">
+                           <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded text-sm border border-slate-200/50 inline-block w-max">{link.code}</span>
+                           <span className={`text-[11px] font-medium flex items-center gap-1 ${isExpired ? 'text-red-500' : 'text-slate-500'}`}>
+                             <Clock className="w-3 h-3" />
+                             {isExpired ? 'Expired' : 'Expires'}: {expiresDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                           </span>
                          </div>
-                         <button 
-                            onClick={() => copyToClipboard(link.code)}
-                            className="w-full sm:w-auto text-slate-600 hover:text-slate-900 font-medium text-xs px-3 py-2 sm:py-1.5 bg-slate-100 rounded hover:bg-slate-200 transition-colors shrink-0"
-                          >
-                            Copy
-                          </button>
+                         {!isExpired && (
+                           <button 
+                              onClick={() => copyToClipboard(link.code, link._id)}
+                              className="w-full sm:w-auto flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 font-semibold text-xs px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-200/60 hover:bg-slate-100 transition-colors shrink-0 shadow-sm"
+                            >
+                              {copiedLink === link._id ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
+                              {copiedLink === link._id ? 'Copied' : 'Copy'}
+                            </button>
+                         )}
                       </div>
                     );
                   })}
@@ -333,44 +502,77 @@ export default function AgencyDashboard() {
 
         {/* TAB 3: EMPLOYEES */}
         {activeTab === 'employees' && (
-          <div className="animate-in fade-in duration-300">
-             <div className="flex justify-between items-center mb-6">
-               <h2 className="text-xl font-bold text-slate-800">Referred Employees</h2>
-             </div>
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-4xl mx-auto">
+             <header className="mb-6">
+               <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Team Members</h2>
+               <p className="text-sm text-slate-500 mt-0.5">Manage the employees who joined using your agency link.</p>
+             </header>
              
              {data.referredUsers && data.referredUsers.length > 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[650px]">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase">Name</th>
-                      <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase text-center">Available Tokens</th>
-                      <th className="py-3 px-4 text-xs font-semibold text-slate-600 uppercase text-center">Tokens Used</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.referredUsers.map((user) => (
-                      <tr key={user.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-3 px-4">
-                          <div className="text-sm font-medium text-slate-900">{user.name}</div>
-                          <div className="text-xs text-slate-500">{user.email}</div>
-                        </td>
-                        <td className="py-3 px-4 text-sm font-bold text-blue-600 text-center">{user.tokenBalance}</td>
-                        <td className="py-3 px-4 text-sm font-bold text-slate-700 text-center">{user.tokensUsed}</td>
+              <div className="bg-white border border-slate-200/60 rounded-2xl shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[550px]">
+                    <thead>
+                      <tr className="bg-slate-50/80 border-b border-slate-100">
+                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Member</th>
+                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Available Tokens</th>
+                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Tokens Used</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50">
+                      {data.referredUsers.map((user) => (
+                        <tr key={user.id} className="hover:bg-slate-50/50 transition-colors group">
+                          <td className="py-3 px-5">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 text-blue-700 text-sm font-bold flex items-center justify-center border border-blue-200/50 uppercase">
+                                {user.name.charAt(0)}
+                              </div>
+                              <div>
+                                <div className="text-sm font-bold text-slate-900">{user.name}</div>
+                                <div className="text-xs text-slate-500">{user.email}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-5">
+                            <div className="flex justify-center">
+                              <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md text-xs font-bold border border-blue-100/50">
+                                {user.tokenBalance}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-5">
+                            <div className="flex justify-center">
+                              <span className="bg-slate-50 text-slate-700 px-2.5 py-1 rounded-md text-xs font-bold border border-slate-200/60">
+                                {user.tokensUsed}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ) : (
-              <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-12 text-center">
-                <p className="text-sm text-slate-500">No employees have joined using your link yet.</p>
+              <div className="bg-white border border-slate-200/60 rounded-2xl p-12 text-center shadow-sm flex flex-col items-center">
+                <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 border border-blue-100 text-blue-500">
+                  <Users className="w-8 h-8" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mb-1.5">No team members yet</h3>
+                <p className="text-xs text-slate-500 max-w-xs mb-5">Share your invite links to start growing your team and earning commissions.</p>
+                <button 
+                  onClick={() => setActiveTab('links')}
+                  className="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20"
+                >
+                  Get Invite Links
+                </button>
               </div>
             )}
           </div>
         )}
 
       </main>
+      </div>
     </div>
   );
 }
