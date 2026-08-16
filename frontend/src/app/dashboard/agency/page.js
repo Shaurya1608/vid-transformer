@@ -62,8 +62,18 @@ export default function AgencyDashboard() {
     router.push('/login');
   };
 
+  const getBaseUrl = () => {
+    if (typeof window !== 'undefined') {
+      if (window.location.hostname === 'localhost') {
+        return 'https://vid-transformer.vercel.app';
+      }
+      return window.location.origin;
+    }
+    return 'https://vid-transformer.vercel.app';
+  };
+
   const copyToClipboard = (text, id) => {
-    const link = `${window.location.origin}/register?ref=${text}`;
+    const link = `${getBaseUrl()}/register?ref=${text}`;
     navigator.clipboard.writeText(link);
     setCopiedLink(id || text);
     setTimeout(() => setCopiedLink(null), 2000);
@@ -417,7 +427,7 @@ export default function AgencyDashboard() {
                 <p className="text-xs text-slate-500 mb-5 pl-10">This link never expires. Use it on your website or social media.</p>
                 
                 <div className="flex flex-col sm:flex-row items-center gap-3 bg-slate-50 border border-slate-200/80 w-full p-1.5 pl-3 rounded-xl shadow-inner">
-                  <span className="font-mono text-sm font-medium text-slate-700 truncate w-full">{data.referralCode}</span>
+                  <span className="font-mono text-[11px] sm:text-xs font-medium text-slate-700 truncate w-full select-all">{getBaseUrl()}/register?ref={data.referralCode}</span>
                   <button 
                     onClick={() => copyToClipboard(data.referralCode, 'perm')}
                     className="w-full sm:w-auto shrink-0 bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 rounded-lg text-xs font-semibold transition-all shadow-sm flex items-center justify-center gap-1.5 group"
