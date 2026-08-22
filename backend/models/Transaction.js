@@ -14,7 +14,7 @@ const transactionSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: ['TOKEN_PURCHASE', 'PRODUCT_PURCHASE'],
+    enum: ['SPARK_PURCHASE', 'TOKEN_PURCHASE', 'PRODUCT_PURCHASE'],
   },
   amount: {
     type: Number, // In INR (rupees) or paise depending on how you store it. Let's store base currency (INR).

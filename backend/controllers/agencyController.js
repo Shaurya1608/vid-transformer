@@ -19,40 +19,40 @@ const getDashboard = async (req, res) => {
     // Get all users referred by this agency
     const users = await User.find({ agencyId: id }).sort({ createdAt: -1 });
     const totalReferredUsers = users.length;
-    let totalTokensUsed = 0;
+    let totalSparksUsed = 0;
     const referredUsers = users.map(u => {
-      totalTokensUsed += (u.tokensUsed || 0);
+      totalSparksUsed += (u.sparksUsed || 0);
       return {
         id: u._id,
         name: u.name,
         email: u.email,
-        tokenBalance: u.tokenBalance,
-        tokensUsed: u.tokensUsed || 0,
+        sparkBalance: u.sparkBalance,
+        sparksUsed: u.sparksUsed || 0,
         createdAt: u.createdAt
       };
     });
 
     // ROI Calculations
-    const hoursSaved = totalTokensUsed * 2;
+    const hoursSaved = totalSparksUsed * 2;
     const valueSaved = hoursSaved * 500;
 
     // Get commission history
     const commissions = await Commission.find({ agencyId: id }).sort({ createdAt: -1 });
     
-    // Calculate total token purchases made by referred users
-    const totalTokenPurchases = commissions.reduce((sum, comm) => sum + comm.purchaseAmount, 0);
+    // Calculate total spark purchases made by referred users
+    const totalSparkPurchases = commissions.reduce((sum, comm) => sum + comm.purchaseAmount, 0);
 
     // Determine Tier & Next Tier Math
     let commissionTier = 'Bronze (10%)';
     let nextTierThreshold = 10000;
     let nextTierName = 'Silver (15%)';
     
-    if (totalTokenPurchases >= 50000) {
+    if (totalSparkPurchases >= 50000) {
       commissionTier = 'Gold (20%)';
       nextTierThreshold = null;
       nextTierName = null;
     }
-    else if (totalTokenPurchases >= 10000) {
+    else if (totalSparkPurchases >= 10000) {
       commissionTier = 'Silver (15%)';
       nextTierThreshold = 50000;
       nextTierName = 'Gold (20%)';
@@ -68,14 +68,14 @@ const getDashboard = async (req, res) => {
       agencyName: agency.name,
       referralCode: agency.referralCode,
       revenueBalance: agency.revenueBalance,
-      tokenBalance: agency.tokenBalance || 0,
+      sparkBalance: agency.sparkBalance || 0,
       totalReferredUsers,
       referredUsers,
-      totalTokenPurchases,
+      totalSparkPurchases,
       commissionTier,
       nextTierThreshold,
       nextTierName,
-      totalTokensUsed,
+      totalSparksUsed,
       hoursSaved,
       valueSaved,
       commissions,
@@ -121,11 +121,11 @@ const generateReferralLink = async (req, res) => {
   }
 };
 
-const distributeTokens = async (req, res) => {
+const distributeSparks = async (req, res) => {
   try {
     const { id, role } = req.user;
     if (role !== 'AGENCY') {
-      return res.status(403).json({ message: 'Only agencies can distribute tokens' });
+      return res.status(403).json({ message: 'Only agencies can distribute sparks' });
     }
 
     const { userId, amount } = req.body;
@@ -136,8 +136,8 @@ const distributeTokens = async (req, res) => {
     const agency = await Agency.findById(id);
     if (!agency) return res.status(404).json({ message: 'Agency not found' });
 
-    if (agency.tokenBalance < amount) {
-      return res.status(400).json({ message: 'Insufficient tokens in Agency Wallet' });
+    if (agency.sparkBalance < amount) {
+      return res.status(400).json({ message: 'Insufficient sparks in Agency Wallet' });
     }
 
     const user = await User.findById(userId);
@@ -146,16 +146,16 @@ const distributeTokens = async (req, res) => {
     }
 
     // Deduct from agency, add to user
-    agency.tokenBalance -= amount;
+    agency.sparkBalance -= amount;
     await agency.save();
 
-    user.tokenBalance += amount;
+    user.sparkBalance += amount;
     await user.save();
 
-    res.json({ message: 'Tokens distributed successfully', tokenBalance: agency.tokenBalance });
+    res.json({ message: 'Sparks distributed successfully', sparkBalance: agency.sparkBalance });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-module.exports = { getDashboard, generateReferralLink, distributeTokens };
+module.exports = { getDashboard, generateReferralLink, distributeSparks };

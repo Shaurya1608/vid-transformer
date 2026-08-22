@@ -22,9 +22,9 @@ const agencySchema = new mongoose.Schema({
     type: Number,
     default: 0, // Commission goes here
   },
-  tokenBalance: {
+  sparkBalance: {
     type: Number,
-    default: 0, // Bulk tokens purchased by agency
+    default: 0, // Bulk sparks purchased by agency
   },
 }, { timestamps: true });
 

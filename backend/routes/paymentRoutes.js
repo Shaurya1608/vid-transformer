@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { createTokenOrder, createAgencyTokenOrder, razorpayWebhook } = require('../controllers/paymentController');
+const { createSparkOrder, createAgencySparkOrder, razorpayWebhook, verifySparkOrder } = require('../controllers/paymentController');
 const { protect } = require('../middleware/authMiddleware');
 
-router.post('/create-token-order', protect, createTokenOrder);
-router.post('/agency-token-order', protect, createAgencyTokenOrder);
+router.post('/create-spark-order', protect, createSparkOrder);
+router.post('/agency-spark-order', protect, createAgencySparkOrder);
+router.post('/verify-spark-order', protect, verifySparkOrder);
 router.post('/webhook', razorpayWebhook);
 
 module.exports = router;

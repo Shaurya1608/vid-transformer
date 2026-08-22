@@ -16,7 +16,7 @@ const commissionSchema = new mongoose.Schema({
     required: true,
     unique: true, // Ensures idempotency for the same payment
   },
-  tokenAmount: {
+  sparkAmount: {
     type: Number,
     required: true,
   },

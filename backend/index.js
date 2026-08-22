@@ -9,6 +9,8 @@ const authRoutes = require('./routes/authRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const agencyRoutes = require('./routes/agencyRoutes');
 const userRoutes = require('./routes/userRoutes');
+const superadminAuthRoutes = require('./routes/superadminAuthRoutes');
+const superadminRoutes = require('./routes/superadminRoutes');
 
 const app = express();
 
@@ -47,6 +49,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/agency', agencyRoutes);
 app.use('/api/user', userRoutes);
+app.use('/api/superadmin/auth', superadminAuthRoutes);
+app.use('/api/superadmin', superadminRoutes);
 
 // Error Handling Middleware
 app.use((err, req, res, next) => {

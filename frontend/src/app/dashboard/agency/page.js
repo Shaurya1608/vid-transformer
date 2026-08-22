@@ -32,23 +32,34 @@ export default function AgencyDashboard() {
   const [expiresInHours, setExpiresInHours] = useState('24'); // default 24h
   const [copiedLink, setCopiedLink] = useState(null);
 
-  // Bulk Buy and Distribute tokens state
-  const [bulkTokenAmount, setBulkTokenAmount] = useState(500);
+  // Bulk Buy and Distribute sparks state
+  const [bulkSparkAmount, setBulkSparkAmount] = useState(500);
   const [distributeAmounts, setDistributeAmounts] = useState({});
   const [isDistributing, setIsDistributing] = useState(false);
 
   const fetchData = async () => {
     try {
       const token = localStorage.getItem('token');
-      if (!token) {
+      const userStr = localStorage.getItem('user');
+      if (!token || !userStr) {
         router.push('/login');
         return;
       }
+      
+      const user = JSON.parse(userStr);
+      if (user.role === 'USER') {
+        router.push('/dashboard/user');
+        return;
+      } else if (user.role === 'SUPERADMIN') {
+        router.push('/dashboard/superadmin');
+        return;
+      }
+
       const dashboardData = await fetchApi('/agency/dashboard');
       setData(dashboardData);
     } catch (err) {
-      if (err.message.includes('401') || err.message.includes('403')) {
-        router.push('/dashboard/user');
+      if (err.status === 401 || err.status === 403) {
+        router.push('/login');
       } else {
         setError(err.message);
       }
@@ -99,17 +110,17 @@ export default function AgencyDashboard() {
     }
   };
 
-  const handleBuyBulkTokens = async () => {
-    const amountToBuy = parseInt(bulkTokenAmount) || 0;
+  const handleBuyBulkSparks = async () => {
+    const amountToBuy = parseInt(bulkSparkAmount) || 0;
     if (amountToBuy < 500) {
-      alert("Minimum bulk purchase is 500 tokens.");
-      setBulkTokenAmount(500);
+      alert("Minimum bulk purchase is 500 sparks.");
+      setBulkSparkAmount(500);
       return;
     }
 
     setLoading(true);
     try {
-      const responseData = await fetchApi('/payments/agency-token-order', { 
+      const responseData = await fetchApi('/payments/agency-spark-order', { 
         method: 'POST',
         body: JSON.stringify({ amount: amountToBuy })
       });
@@ -118,11 +129,11 @@ export default function AgencyDashboard() {
         key: "rzp_test_TLInG4bP0tyHXW", 
         amount: responseData.amount,
         currency: responseData.currency,
-        name: "Agency Bulk Tokens",
-        description: `Purchase ${bulkTokenAmount} Tokens at 20% Discount`,
+        name: "Agency Bulk Sparks ⚡",
+        description: `Purchase ${bulkSparkAmount} Sparks ⚡ at 20% Discount`,
         order_id: responseData.orderId,
         handler: async function (response) {
-          alert(`Bulk Token Purchase Successful!`);
+          alert(`Bulk Spark Purchase Successful!`);
           await fetchData();
         },
         prefill: {
@@ -151,15 +162,15 @@ export default function AgencyDashboard() {
     
     setIsDistributing(true);
     try {
-      await fetchApi('/agency/distribute-tokens', {
+      await fetchApi('/agency/distribute-sparks', {
         method: 'POST',
         body: JSON.stringify({ userId, amount })
       });
-      alert(`Successfully distributed ${amount} tokens!`);
+      alert(`Successfully distributed ${amount} sparks!`);
       setDistributeAmounts(prev => ({ ...prev, [userId]: '' }));
       await fetchData();
     } catch (err) {
-      alert(err.message || 'Failed to distribute tokens');
+      alert(err.message || 'Failed to distribute sparks');
     } finally {
       setIsDistributing(false);
     }
@@ -285,20 +296,20 @@ export default function AgencyDashboard() {
                     </div>
                     <div>
                       <p className="text-blue-600 text-[10px] font-bold tracking-widest uppercase mb-1">Company Wallet</p>
-                      <p className="text-3xl font-black text-slate-800">{data.tokenBalance} <span className="text-sm font-medium text-slate-500">Tokens</span></p>
+                      <p className="text-3xl font-black text-slate-800">{data.sparkBalance} <span className="text-sm font-medium text-slate-500">Sparks ⚡</span></p>
                     </div>
                   </div>
 
                   <div className="flex-1 flex flex-col md:items-end w-full">
                     <p className="text-slate-500 text-xs max-w-sm md:text-right mb-4">
-                      Buy tokens in bulk at a 20% discount (Minimum 500 tokens). Normal price is ₹20/token, your price is ₹16/token.
+                      Buy sparks in bulk at a 20% discount (Minimum 500 sparks). Normal price is ₹20/token, your price is ₹16/token.
                     </p>
                     <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto justify-end">
                       <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
-                        <span className="px-3 text-xs text-slate-500 font-medium">Tokens</span>
+                        <span className="px-3 text-xs text-slate-500 font-medium">Sparks ⚡</span>
                         <select 
-                          value={bulkTokenAmount}
-                          onChange={(e) => setBulkTokenAmount(Number(e.target.value))}
+                          value={bulkSparkAmount}
+                          onChange={(e) => setBulkSparkAmount(Number(e.target.value))}
                           className="w-24 px-2 py-2.5 text-sm font-bold text-slate-900 focus:outline-none bg-white border-l border-slate-200 cursor-pointer"
                         >
                           <option value="500">500</option>
@@ -309,10 +320,10 @@ export default function AgencyDashboard() {
                         </select>
                       </div>
                       <button 
-                        onClick={handleBuyBulkTokens}
+                        onClick={handleBuyBulkSparks}
                         className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
                       >
-                        Buy for ₹{(Math.max(500, bulkTokenAmount || 0) * 16).toLocaleString()}
+                        Buy for ₹{(Math.max(500, bulkSparkAmount || 0) * 16).toLocaleString()}
                       </button>
                     </div>
                   </div>
@@ -346,20 +357,20 @@ export default function AgencyDashboard() {
                         <div>
                           <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Team Sales Progress</p>
                           <div className="flex items-baseline gap-1.5">
-                            <p className="text-base font-bold text-slate-900">₹{data.totalTokenPurchases.toLocaleString()}</p>
-                            <span className="text-xs font-medium text-slate-400">/ ₹{data.nextTierThreshold.toLocaleString()}</span>
+                            <p className="text-base font-bold text-slate-900">₹{(data.totalSparkPurchases || data.totalTokenPurchases || 0).toLocaleString()}</p>
+                            <span className="text-xs font-medium text-slate-400">/ ₹{(data.nextTierThreshold || 0).toLocaleString()}</span>
                           </div>
                         </div>
                         <div className="text-right">
                           <p className="text-blue-600 font-bold text-xs bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100/50">
-                            ₹{(data.nextTierThreshold - data.totalTokenPurchases).toLocaleString()} to {data.nextTierName}
+                            ₹{((data.nextTierThreshold || 0) - (data.totalSparkPurchases || data.totalTokenPurchases || 0)).toLocaleString()} to {data.nextTierName}
                           </p>
                         </div>
                       </div>
                       <div className="w-full bg-slate-200/70 rounded-full h-2 mb-2.5 overflow-hidden shadow-inner">
                         <div 
                           className="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full transition-all duration-1000 ease-out relative" 
-                          style={{ width: `${Math.max(2, Math.min(100, (data.totalTokenPurchases / data.nextTierThreshold) * 100))}%` }}
+                          style={{ width: `${Math.max(2, Math.min(100, ((data.totalSparkPurchases || data.totalTokenPurchases || 0) / (data.nextTierThreshold || 1)) * 100))}%` }}
                         >
                           <div className="absolute top-0 right-0 bottom-0 left-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.2)_50%,transparent_75%,transparent_100%)] bg-[length:15px_15px] animate-[shimmer_2s_linear_infinite]"></div>
                         </div>
@@ -385,13 +396,13 @@ export default function AgencyDashboard() {
                   </h3>
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
                     
-                    {/* Tokens Used */}
+                    {/* Sparks ⚡ Used */}
                     <div className="bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group">
                       <div className="w-8 h-8 bg-slate-50 text-slate-600 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-slate-100 transition-all">
                         <Zap className="w-4 h-4" />
                       </div>
-                      <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-0.5">Tokens Used</p>
-                      <p className="text-xl font-black text-slate-900 tracking-tight">{data.totalTokensUsed}</p>
+                      <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-0.5">Sparks ⚡ Used</p>
+                      <p className="text-xl font-black text-slate-900 tracking-tight">{data.totalSparksUsed}</p>
                     </div>
                     
                     {/* Videos Generated */}
@@ -400,7 +411,7 @@ export default function AgencyDashboard() {
                         <LayoutDashboard className="w-4 h-4" />
                       </div>
                       <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-0.5">Videos Generated</p>
-                      <p className="text-xl font-black text-slate-900 tracking-tight">{data.totalTokensUsed}</p>
+                      <p className="text-xl font-black text-slate-900 tracking-tight">{data.totalSparksUsed}</p>
                     </div>
 
                     {/* Time Saved */}
@@ -449,7 +460,7 @@ export default function AgencyDashboard() {
                         <thead>
                           <tr className="bg-white border-b border-slate-100">
                             <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Date</th>
-                            <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tokens</th>
+                            <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sparks ⚡</th>
                             <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Purchase Amount</th>
                             <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Commission Earned</th>
                           </tr>
@@ -476,7 +487,7 @@ export default function AgencyDashboard() {
                         <CreditCard className="w-6 h-6 text-slate-300" />
                       </div>
                       <h3 className="text-sm text-slate-900 font-bold mb-1">No commissions yet</h3>
-                      <p className="text-xs text-slate-500 max-w-xs mx-auto">When your team members purchase tokens, your commissions will appear here.</p>
+                      <p className="text-xs text-slate-500 max-w-xs mx-auto">When your team members purchase sparks, your commissions will appear here.</p>
                     </div>
                   )}
                 </div>
@@ -513,10 +524,10 @@ export default function AgencyDashboard() {
                           </div>
                           <div className="flex flex-col items-end gap-1.5 shrink-0">
                              <span className="bg-slate-50 text-slate-700 px-2 py-0.5 rounded text-[9px] font-bold border border-slate-200/60 uppercase tracking-wider flex justify-between w-20">
-                               <span>Used:</span> <span>{user.tokensUsed}</span>
+                               <span>Used:</span> <span>{user.sparksUsed}</span>
                              </span>
                              <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-[9px] font-bold border border-blue-100/50 uppercase tracking-wider flex justify-between w-20">
-                               <span>Left:</span> <span>{user.tokenBalance}</span>
+                               <span>Left:</span> <span>{user.sparkBalance}</span>
                              </span>
                           </div>
                         </div>
@@ -650,7 +661,7 @@ export default function AgencyDashboard() {
                  <Wallet className="w-5 h-5 text-blue-600" />
                  <div>
                    <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Company Wallet</p>
-                   <p className="text-sm font-black text-slate-900">{data.tokenBalance} Tokens</p>
+                   <p className="text-sm font-black text-slate-900">{data.sparkBalance} Sparks ⚡</p>
                  </div>
                </div>
              </header>
@@ -662,9 +673,9 @@ export default function AgencyDashboard() {
                     <thead>
                       <tr className="bg-slate-50/80 border-b border-slate-100">
                         <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Member</th>
-                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Available Tokens</th>
-                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Tokens Used</th>
-                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Distribute Tokens</th>
+                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Available Sparks ⚡</th>
+                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Sparks ⚡ Used</th>
+                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Distribute Sparks ⚡</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
@@ -684,14 +695,14 @@ export default function AgencyDashboard() {
                           <td className="py-3 px-5">
                             <div className="flex justify-center">
                               <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md text-xs font-bold border border-blue-100/50">
-                                {user.tokenBalance}
+                                {user.sparkBalance}
                               </span>
                             </div>
                           </td>
                           <td className="py-3 px-5">
                             <div className="flex justify-center">
                               <span className="bg-slate-50 text-slate-700 px-2.5 py-1 rounded-md text-xs font-bold border border-slate-200/60">
-                                {user.tokensUsed}
+                                {user.sparksUsed}
                               </span>
                             </div>
                           </td>

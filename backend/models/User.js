@@ -14,11 +14,11 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-  tokenBalance: {
+  sparkBalance: {
     type: Number,
     default: 0,
   },
-  tokensUsed: {
+  sparksUsed: {
     type: Number,
     default: 0,
   },
@@ -28,6 +28,23 @@ const userSchema = new mongoose.Schema({
     required: true, // Every user/creator is linked to an Agency
     immutable: true, // Cannot be changed once set
   },
+  currentStreak: {
+    type: Number,
+    default: 0,
+  },
+  lastActionDate: {
+    type: Date,
+    default: null,
+  },
+  userReferralCode: {
+    type: String,
+    unique: true,
+    sparse: true,
+  },
+  referredBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+  }
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
