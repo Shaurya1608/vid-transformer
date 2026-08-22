@@ -25,8 +25,22 @@ export default function UserDashboard() {
       setUser(parsedUser);
       setTokenBalance(parsedUser.tokenBalance || 0);
       setTokensUsed(parsedUser.tokensUsed || 0);
+      fetchUserData(parsedUser);
     }
   }, [router]);
+
+  const fetchUserData = async (currentUser) => {
+    try {
+      const data = await fetchApi('/user/me');
+      setTokenBalance(data.tokenBalance);
+      setTokensUsed(data.tokensUsed);
+      const updatedUser = { ...currentUser, tokenBalance: data.tokenBalance, tokensUsed: data.tokensUsed };
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+    } catch (err) {
+      console.error("Failed to fetch fresh user data", err);
+    }
+  };
 
   const handleBuyTokens = async () => {
     setLoading(true);
