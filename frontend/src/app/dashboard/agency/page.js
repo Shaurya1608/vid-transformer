@@ -32,6 +32,11 @@ export default function AgencyDashboard() {
   const [expiresInHours, setExpiresInHours] = useState('24'); // default 24h
   const [copiedLink, setCopiedLink] = useState(null);
 
+  // Bulk Buy and Distribute tokens state
+  const [bulkTokenAmount, setBulkTokenAmount] = useState(500);
+  const [distributeAmounts, setDistributeAmounts] = useState({});
+  const [isDistributing, setIsDistributing] = useState(false);
+
   const fetchData = async () => {
     try {
       const token = localStorage.getItem('token');
@@ -91,6 +96,72 @@ export default function AgencyDashboard() {
       alert(err.message || 'Failed to generate link');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleBuyBulkTokens = async () => {
+    const amountToBuy = parseInt(bulkTokenAmount) || 0;
+    if (amountToBuy < 500) {
+      alert("Minimum bulk purchase is 500 tokens.");
+      setBulkTokenAmount(500);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const responseData = await fetchApi('/payments/agency-token-order', { 
+        method: 'POST',
+        body: JSON.stringify({ amount: amountToBuy })
+      });
+      
+      const options = {
+        key: "rzp_test_TLInG4bP0tyHXW", 
+        amount: responseData.amount,
+        currency: responseData.currency,
+        name: "Agency Bulk Tokens",
+        description: `Purchase ${bulkTokenAmount} Tokens at 20% Discount`,
+        order_id: responseData.orderId,
+        handler: async function (response) {
+          alert(`Bulk Token Purchase Successful!`);
+          await fetchData();
+        },
+        prefill: {
+          name: data?.agencyName,
+        },
+        theme: {
+          color: "#2563EB", 
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDistribute = async (userId) => {
+    const amount = parseInt(distributeAmounts[userId] || 0);
+    if (!amount || amount <= 0) {
+      alert('Please enter a valid amount to distribute.');
+      return;
+    }
+    
+    setIsDistributing(true);
+    try {
+      await fetchApi('/agency/distribute-tokens', {
+        method: 'POST',
+        body: JSON.stringify({ userId, amount })
+      });
+      alert(`Successfully distributed ${amount} tokens!`);
+      setDistributeAmounts(prev => ({ ...prev, [userId]: '' }));
+      await fetchData();
+    } catch (err) {
+      alert(err.message || 'Failed to distribute tokens');
+    } finally {
+      setIsDistributing(false);
     }
   };
 
@@ -205,6 +276,47 @@ export default function AgencyDashboard() {
               
               {/* Main Content Column */}
               <div className="flex-1 w-full min-w-0 space-y-6">
+
+                {/* COMPANY WALLET & BULK BUY */}
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60 flex flex-col md:flex-row items-center justify-between gap-6 hover:shadow-md transition-shadow duration-300">
+                  <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-5 shadow-sm flex items-center gap-5 w-full md:w-auto md:min-w-[280px]">
+                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
+                      <Wallet className="w-6 h-6 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-blue-600 text-[10px] font-bold tracking-widest uppercase mb-1">Company Wallet</p>
+                      <p className="text-3xl font-black text-slate-800">{data.tokenBalance} <span className="text-sm font-medium text-slate-500">Tokens</span></p>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 flex flex-col md:items-end w-full">
+                    <p className="text-slate-500 text-xs max-w-sm md:text-right mb-4">
+                      Buy tokens in bulk at a 20% discount (Minimum 500 tokens). Normal price is ₹20/token, your price is ₹16/token.
+                    </p>
+                    <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto justify-end">
+                      <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
+                        <span className="px-3 text-xs text-slate-500 font-medium">Tokens</span>
+                        <select 
+                          value={bulkTokenAmount}
+                          onChange={(e) => setBulkTokenAmount(Number(e.target.value))}
+                          className="w-24 px-2 py-2.5 text-sm font-bold text-slate-900 focus:outline-none bg-white border-l border-slate-200 cursor-pointer"
+                        >
+                          <option value="500">500</option>
+                          <option value="1000">1,000</option>
+                          <option value="2000">2,000</option>
+                          <option value="5000">5,000</option>
+                          <option value="10000">10,000</option>
+                        </select>
+                      </div>
+                      <button 
+                        onClick={handleBuyBulkTokens}
+                        className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
+                      >
+                        Buy for ₹{(Math.max(500, bulkTokenAmount || 0) * 16).toLocaleString()}
+                      </button>
+                    </div>
+                  </div>
+                </div>
                 
                 {/* GAMIFICATION & TIER PROGRESS */}
                 <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/60 relative overflow-hidden group hover:shadow-md transition-shadow duration-300">
@@ -529,9 +641,18 @@ export default function AgencyDashboard() {
         {/* TAB 3: EMPLOYEES */}
         {activeTab === 'employees' && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-4xl mx-auto">
-             <header className="mb-6">
-               <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Team Members</h2>
-               <p className="text-sm text-slate-500 mt-0.5">Manage the employees who joined using your agency link.</p>
+             <header className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+               <div>
+                 <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Team Members</h2>
+                 <p className="text-sm text-slate-500 mt-0.5">Manage the employees who joined using your agency link.</p>
+               </div>
+               <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-2 flex items-center gap-3">
+                 <Wallet className="w-5 h-5 text-blue-600" />
+                 <div>
+                   <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Company Wallet</p>
+                   <p className="text-sm font-black text-slate-900">{data.tokenBalance} Tokens</p>
+                 </div>
+               </div>
              </header>
              
              {data.referredUsers && data.referredUsers.length > 0 ? (
@@ -543,6 +664,7 @@ export default function AgencyDashboard() {
                         <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Member</th>
                         <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Available Tokens</th>
                         <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Tokens Used</th>
+                        <th className="py-3 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Distribute Tokens</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
@@ -571,6 +693,25 @@ export default function AgencyDashboard() {
                               <span className="bg-slate-50 text-slate-700 px-2.5 py-1 rounded-md text-xs font-bold border border-slate-200/60">
                                 {user.tokensUsed}
                               </span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-5 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <input 
+                                type="number"
+                                min="1"
+                                placeholder="Amt"
+                                value={distributeAmounts[user.id] || ''}
+                                onChange={(e) => setDistributeAmounts(prev => ({...prev, [user.id]: e.target.value}))}
+                                className="w-16 bg-white border border-slate-200 rounded-md px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-sm transition-all"
+                              />
+                              <button 
+                                onClick={() => handleDistribute(user.id)}
+                                disabled={isDistributing}
+                                className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-md text-xs font-semibold transition-colors disabled:opacity-70 shadow-sm shadow-blue-600/20"
+                              >
+                                Distribute
+                              </button>
                             </div>
                           </td>
                         </tr>
